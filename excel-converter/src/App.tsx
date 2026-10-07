@@ -9,7 +9,6 @@ import { readExcelFile, validatePatients, exportToTemplate } from "./utils/excel
 import { DEMO_PATIENTS, detectPatientAnomalies } from "./utils/anomalyDetector";
 import { PatientData, ProcessResult, AppStep, NotificationState } from "./types";
 import {
-  FileSpreadsheet,
   Download,
   RefreshCw,
   MessageCircle,
@@ -25,15 +24,12 @@ interface ProgressState {
 function ProgressBar({ pct, label }: ProgressState) {
   return (
     <div className="mt-4 space-y-1.5">
-      <div className="flex justify-between items-center text-xs text-gray-500">
+      <div className="flex justify-between items-center text-sm">
         <span className="font-medium text-blue-700">{label}</span>
-        <span>{pct}%</span>
+        <span className="angka kecil">{pct}%</span>
       </div>
-      <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
-        <div
-          className="h-2.5 rounded-full bg-blue-600 transition-all duration-500 ease-out"
-          style={{ width: `${pct}%` }}
-        />
+      <div className="progres">
+        <span style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -167,142 +163,93 @@ export default function App() {
   const isProcessing = step === "processing" || step === "exporting";
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <FileSpreadsheet className="text-blue-600 w-7 h-7 shrink-0" />
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-gray-900 leading-tight">
-                Excel Converter PKM Mabu'un
-              </h1>
-              <p className="text-xs text-gray-500 hidden sm:block">
-                Konversi Template Berwarna & Skrining WhatsApp Pasien
-              </p>
-            </div>
-          </div>
+    <div className="halaman halaman--lebar">
+      <header className="kop">
+        <div>
+          <p className="kop-instansi">Puskesmas Mabu'un · Excel Converter</p>
+          <h1>Konversi Data Pasien PTM</h1>
+          <p className="kop-lead">
+            Ubah file data pasien bulanan menjadi template rekap berwarna, lalu skrining pasien tensi tinggi atau obesitas
+            dan kirimi pengingat WhatsApp resmi.
+          </p>
+        </div>
+        <p className="kop-privasi">File diproses di browser ini saja. Data pasien tidak dikirim ke server.</p>
+      </header>
 
-          {/* Quick Demo Button */}
-          <button
-            onClick={handleLoadDemo}
-            className="flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors"
-          >
+      <nav className="tab-daftar">
+        <button onClick={() => setActiveTab("convert")} className={`tab${activeTab === "convert" ? " aktif" : ""}`}>
+          <FileCheck2 className="w-4 h-4" />
+          <span>1. Konversi Template Excel</span>
+        </button>
+        <button onClick={() => setActiveTab("whatsapp")} className={`tab${activeTab === "whatsapp" ? " aktif" : ""}`}>
+          <MessageCircle className="w-4 h-4" />
+          <span>2. Skrining & WhatsApp Pasien</span>
+          {anomalyCount > 0 && <span className="tanda tanda--galat">{anomalyCount}</span>}
+        </button>
+        <div className="tab-ujung">
+          <button onClick={handleLoadDemo} className="tombol tombol--kecil">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Demo Data (08112294396)</span>
           </button>
         </div>
-
-        {/* Tab Navigation */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 flex gap-8 border-t border-gray-100">
-          <button
-            onClick={() => setActiveTab("convert")}
-            className={`flex items-center gap-2 py-3 border-b-2 font-semibold text-xs sm:text-sm transition-colors ${
-              activeTab === "convert"
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-800"
-            }`}
-          >
-            <FileCheck2 className="w-4 h-4" />
-            <span>1. Konversi Template Excel</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("whatsapp")}
-            className={`flex items-center gap-2 py-3 border-b-2 font-semibold text-xs sm:text-sm transition-colors relative ${
-              activeTab === "whatsapp"
-                ? "border-emerald-600 text-emerald-700"
-                : "border-transparent text-gray-500 hover:text-gray-800"
-            }`}
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>2. Skrining & WhatsApp Pasien</span>
-            {anomalyCount > 0 && (
-              <span className="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-1 animate-pulse">
-                {anomalyCount}
-              </span>
-            )}
-          </button>
-        </div>
-      </header>
+      </nav>
 
       {/* Ketentuan & kebijakan data: selalu terlihat sebelum memakai alat */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4">
-        <div role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
-          <strong>Sebelum memakai:</strong> alat ini khusus petugas kesehatan dan kader yang berwenang. Kami (pengembang){' '}
-          <b>tidak menyimpan, tidak melihat, dan tidak memakai data warga</b>: file diproses di browser Anda dan tidak dikirim
-          ke server. Penanggung jawab data adalah <b>instansi kesehatan</b> pengguna. Hasil otomatis bisa keliru, wajib diperiksa.{' '}
-          <a href="/kebijakan.html" className="font-semibold underline underline-offset-2">Baca ketentuan &amp; kebijakan data</a>
-        </div>
+      <div role="note" className="peringatan">
+        <strong>Sebelum memakai:</strong> alat ini khusus petugas kesehatan dan kader yang berwenang. Kami (pengembang){' '}
+        <b>tidak menyimpan, tidak melihat, dan tidak memakai data warga</b>: file diproses di browser Anda dan tidak dikirim
+        ke server. Penanggung jawab data adalah <b>instansi kesehatan</b> pengguna. Hasil otomatis bisa keliru, wajib diperiksa.{' '}
+        <a href="/kebijakan.html">Baca ketentuan &amp; kebijakan data</a>
       </div>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main>
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">
+          <div className="galat">
             <strong>Error:</strong> {error}
           </div>
         )}
 
         {/* TAB 1: CONVERT EXCEL */}
         {activeTab === "convert" && (
-          <div className="space-y-6">
-            <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-base font-semibold text-gray-800">
-                  1. Upload File Data Pasien Bulanan
-                </h2>
-                <a
-                  href="/SAMPLE_TEST_PASIEN_ANOMALI.xlsx"
-                  download
-                  className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-medium"
-                >
+          <div>
+            <section className="bagian">
+              <div className="bagian-kepala">
+                <h2><span className="bagian-no">1</span>Upload File Data Pasien Bulanan</h2>
+                <a href="/SAMPLE_TEST_PASIEN_ANOMALI.xlsx" download className="tautan text-sm inline-flex items-center gap-1">
                   <Download className="w-3.5 h-3.5" />
                   Download File Contoh Uji Coba (.xlsx)
                 </a>
               </div>
+              <div className="bagian-isi">
+                <FileUpload
+                  onFileAccepted={handleFileAccepted}
+                  currentFile={uploadedFile}
+                  disabled={isProcessing}
+                />
 
-              <FileUpload
-                onFileAccepted={handleFileAccepted}
-                currentFile={uploadedFile}
-                disabled={isProcessing}
-              />
+                {uploadedFile && step === "upload" && (
+                  <div className="mt-4">
+                    <button onClick={() => void handleProcess()} className="tombol tombol--utama">
+                      ⚙️ Proses & Skrining File
+                    </button>
+                  </div>
+                )}
 
-              {uploadedFile && step === "upload" && (
-                <div className="mt-4">
-                  <button
-                    onClick={() => void handleProcess()}
-                    className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors text-sm"
-                  >
-                    ⚙️ Proses & Skrining File
-                  </button>
-                </div>
-              )}
-
-              {isProcessing && progress.pct > 0 && (
-                <ProgressBar pct={progress.pct} label={progress.label} />
-              )}
+                {isProcessing && progress.pct > 0 && (
+                  <ProgressBar pct={progress.pct} label={progress.label} />
+                )}
+              </div>
             </section>
 
             {/* Notification if anomalies detected */}
             {result && anomalyCount > 0 && (
-              <div className="bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900">
-                      Terdeteksi {anomalyCount} Pasien Anomali (Tensi Tinggi / Obesitas)!
-                    </h3>
-                    <p className="text-xs text-gray-600 mt-0.5">
-                      Anda dapat meninjau dan mengirim pengingat WhatsApp resmi ke pasien terkait.
-                    </p>
-                  </div>
+              <div className="berhasil flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <strong>Terdeteksi {anomalyCount} Pasien Anomali (Tensi Tinggi / Obesitas)!</strong>
+                  <p className="m-0">Anda dapat meninjau dan mengirim pengingat WhatsApp resmi ke pasien terkait.</p>
                 </div>
-
-                <button
-                  onClick={() => setActiveTab("whatsapp")}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap"
-                >
+                <button onClick={() => setActiveTab("whatsapp")} className="tombol tombol--garis">
+                  <MessageCircle className="w-4 h-4" />
                   Buka Tab WhatsApp Pasien →
                 </button>
               </div>
@@ -310,55 +257,49 @@ export default function App() {
 
             {result && (
               <>
-                <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-                  <h2 className="text-base font-semibold text-gray-800 mb-4">
-                    2. Preview Data Pasien (5 Baris Pertama)
-                  </h2>
-                  <PreviewTable patients={result.patients.slice(0, 5)} />
+                <section className="bagian">
+                  <div className="bagian-kepala">
+                    <h2><span className="bagian-no">2</span>Preview Data Pasien (5 Baris Pertama)</h2>
+                  </div>
+                  <div className="bagian-isi">
+                    <PreviewTable patients={result.patients.slice(0, 5)} />
+                  </div>
                 </section>
 
-                <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-                  <h2 className="text-base font-semibold text-gray-800 mb-1">
-                    3. Hasil Validasi Kolom
-                  </h2>
-                  <p className="text-sm text-gray-500 mb-4">
-                    Data valid:{" "}
-                    <span className="font-semibold text-green-600">
-                      {result.validation.validRows} baris
-                    </span>{" "}
-                    | Data bermasalah:{" "}
-                    <span className="font-semibold text-red-600">
-                      {result.validation.problematicRows} baris
+                <section className="bagian">
+                  <div className="bagian-kepala">
+                    <h2><span className="bagian-no">3</span>Hasil Validasi Kolom</h2>
+                    <span className="bagian-info">
+                      Data valid: <b className="angka text-green-700">{result.validation.validRows} baris</b>
+                      {" · "}Data bermasalah: <b className="angka text-red-600">{result.validation.problematicRows} baris</b>
                     </span>
-                  </p>
-                  <ValidationTable validations={result.validation.columnValidations} />
+                  </div>
+                  <div className="bagian-isi">
+                    <ValidationTable validations={result.validation.columnValidations} />
+                  </div>
                 </section>
               </>
             )}
 
             {step === "done" && downloadBlob && (
-              <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-                <h2 className="text-base font-semibold text-gray-800 mb-1">
-                  4. Download Hasil Template Berwarna
-                </h2>
-                {progress.pct === 100 && (
-                  <ProgressBar pct={100} label={progress.label} />
-                )}
-                <div className="flex flex-col sm:flex-row gap-3 mt-4">
-                  <button
-                    onClick={handleDownload}
-                    className="flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors text-sm"
-                  >
-                    <Download className="w-4 h-4" />
-                    Download Rekap Pasien (.xlsx)
-                  </button>
-                  <button
-                    onClick={handleReset}
-                    className="flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-5 py-2.5 rounded-lg transition-colors text-sm"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    Proses File Baru
-                  </button>
+              <section className="bagian">
+                <div className="bagian-kepala">
+                  <h2><span className="bagian-no">4</span>Download Hasil Template Berwarna</h2>
+                </div>
+                <div className="bagian-isi">
+                  {progress.pct === 100 && (
+                    <ProgressBar pct={100} label={progress.label} />
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-3 mt-5">
+                    <button onClick={handleDownload} className="tombol tombol--utama">
+                      <Download className="w-4 h-4" />
+                      Download Rekap Pasien (.xlsx)
+                    </button>
+                    <button onClick={handleReset} className="tombol tombol--garis">
+                      <RefreshCw className="w-4 h-4" />
+                      Proses File Baru
+                    </button>
+                  </div>
                 </div>
               </section>
             )}
@@ -372,10 +313,14 @@ export default function App() {
             onLoadDemo={handleLoadDemo}
           />
         )}
-        <p className="text-center text-xs text-gray-400 pb-2">
-          <a href="/kebijakan.html" className="underline underline-offset-2">Ketentuan &amp; kebijakan data</a> · Penanggung jawab data: instansi kesehatan pengguna
-        </p>
       </main>
+
+      <footer className="kaki">
+        <p>Data diproses sepenuhnya di browser — tidak ada data yang dikirim ke server.</p>
+        <p>
+          <a href="/kebijakan.html">Ketentuan &amp; kebijakan data</a> · Penanggung jawab data: instansi kesehatan pengguna
+        </p>
+      </footer>
 
       <NotificationModal
         visible={notification.visible}

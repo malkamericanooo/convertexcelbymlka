@@ -114,414 +114,291 @@ export function AnomalyNotificationTab({
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1-Click Direct Test Action Banner */}
-      <div className="bg-gradient-to-r from-blue-900 to-indigo-800 text-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="bg-emerald-500/20 text-emerald-300 text-xs font-semibold px-2.5 py-1 rounded-full">
-              Format Revisi Kepala Puskesmas
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold mt-2">
-            Skrining & Kirim WhatsApp Pasien
-          </h2>
-          <p className="text-blue-200 text-xs sm:text-sm mt-1 max-w-xl">
+    <div>
+      {/* 1-Click Direct Test Action */}
+      <section className="bagian">
+        <div className="bagian-kepala">
+          <h2>Skrining & Kirim WhatsApp Pasien</h2>
+          <span className="tanda tanda--ok">Format Revisi Kepala Puskesmas</span>
+        </div>
+        <div className="bagian-isi flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <p className="m-0 text-gray-600 max-w-xl">
             Pesan resmi hardcoded persis sesuai instruksi Kepala Puskesmas. Sekali klik langsung membuka WhatsApp Web tanpa langkah tambahan.
           </p>
+          <button
+            onClick={() => {
+              const phone = cleanPhoneNumber(globalOverridePhone) || "628112294396";
+              window.open(
+                `https://wa.me/${phone}?text=${encodeURIComponent(HARDCODED_WA_MESSAGE)}`,
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+            className="tombol tombol--utama"
+          >
+            <MessageCircle className="w-5 h-5" />
+            <span>Kirim WA Langsung ({globalOverridePhone})</span>
+            <ExternalLink className="w-4 h-4 opacity-80" />
+          </button>
         </div>
-
-        <button
-          onClick={() => {
-            const phone = cleanPhoneNumber(globalOverridePhone) || "628112294396";
-            window.open(
-              `https://wa.me/${phone}?text=${encodeURIComponent(HARDCODED_WA_MESSAGE)}`,
-              "_blank",
-              "noopener,noreferrer"
-            );
-          }}
-          className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg transition-all whitespace-nowrap"
-        >
-          <MessageCircle className="w-5 h-5" />
-          <span>Kirim WA Langsung ({globalOverridePhone})</span>
-          <ExternalLink className="w-4 h-4 opacity-80" />
-        </button>
-      </div>
+      </section>
 
       {/* Input Bebas Ganti Nomor Uji Coba */}
-      <div className="bg-white rounded-xl border border-blue-100 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="catatan flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-            <Settings className="w-5 h-5" />
-          </div>
+          <Settings className="w-5 h-5 text-blue-600 shrink-0" />
           <div>
-            <h3 className="text-sm font-bold text-gray-900">
-              Nomor WhatsApp Tujuan Uji Coba
-            </h3>
-            <p className="text-xs text-gray-500">
-              Bisa langsung Anda ubah jika ingin mengirim ke nomor lain.
-            </p>
+            <strong className="text-gray-900">Nomor WhatsApp Tujuan Uji Coba</strong>
+            <p className="m-0 kecil">Bisa langsung Anda ubah jika ingin mengirim ke nomor lain.</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs font-medium text-gray-600">Nomor:</span>
+        <label className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="label">Nomor</span>
           <input
             type="text"
             value={globalOverridePhone}
             onChange={(e) => setGlobalOverridePhone(e.target.value)}
             placeholder="08112294396"
-            className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-mono font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-44"
+            className="isian isian--pendek angka"
           />
-        </div>
+        </label>
       </div>
 
-      {/* KPI Statistic Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <Activity className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-gray-900">{patients.length}</div>
-            <div className="text-xs text-gray-500">Total Pasien</div>
-          </div>
+      {/* Ringkasan angka */}
+      <dl className="rinci-daftar mt-7">
+        <div className="rinci">
+          <dt><Activity className="w-3.5 h-3.5 inline mr-1" />Total Pasien</dt>
+          <dd>{patients.length}</dd>
         </div>
-
-        <div className="bg-white p-4 rounded-xl border border-rose-100 bg-rose-50/20 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <HeartPulse className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-rose-600">{totalHigh}</div>
-            <div className="text-xs text-gray-500">Hipertensi (Urgent)</div>
-          </div>
+        <div className="rinci rinci--merah">
+          <dt><HeartPulse className="w-3.5 h-3.5 inline mr-1 text-red-600" />Hipertensi (Urgent)</dt>
+          <dd>{totalHigh}</dd>
         </div>
-
-        <div className="bg-white p-4 rounded-xl border border-amber-100 bg-amber-50/20 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-amber-600">{totalMedium}</div>
-            <div className="text-xs text-gray-500">Pre-Hipertensi / Obesitas</div>
-          </div>
+        <div className="rinci rinci--kuning">
+          <dt><AlertTriangle className="w-3.5 h-3.5 inline mr-1 text-amber-600" />Pre-Hipertensi / Obesitas</dt>
+          <dd>{totalMedium}</dd>
         </div>
-
-        <div className="bg-white p-4 rounded-xl border border-emerald-100 bg-emerald-50/20 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-emerald-600">{totalSent}</div>
-            <div className="text-xs text-gray-500">Pesan WA Dibuka</div>
-          </div>
+        <div className="rinci rinci--hijau">
+          <dt><CheckCircle2 className="w-3.5 h-3.5 inline mr-1 text-emerald-600" />Pesan WA Dibuka</dt>
+          <dd>{totalSent}</dd>
         </div>
-      </div>
+      </dl>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="tab-daftar mt-7">
+        <button onClick={() => setFilterSeverity("all")} className={`tab${filterSeverity === "all" ? " aktif" : ""}`}>
+          Semua Anomali <span className="angka">{anomalies.length}</span>
+        </button>
+        <button onClick={() => setFilterSeverity("high")} className={`tab${filterSeverity === "high" ? " aktif" : ""}`}>
+          🔴 Hipertensi <span className="angka">{totalHigh}</span>
+        </button>
+        <button onClick={() => setFilterSeverity("medium")} className={`tab${filterSeverity === "medium" ? " aktif" : ""}`}>
+          🟡 Obesitas <span className="angka">{totalMedium}</span>
+        </button>
+        <div className="tab-ujung relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-[11px]" />
           <input
             type="text"
             placeholder="Cari nama, NIK, atau no HP..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="cari cari--ikon"
           />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <span className="text-xs text-gray-500 font-medium shrink-0">Filter:</span>
-          <button
-            onClick={() => setFilterSeverity("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              filterSeverity === "all"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            Semua Anomali ({anomalies.length})
-          </button>
-          <button
-            onClick={() => setFilterSeverity("high")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              filterSeverity === "high"
-                ? "bg-rose-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            🔴 Hipertensi ({totalHigh})
-          </button>
-          <button
-            onClick={() => setFilterSeverity("medium")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              filterSeverity === "medium"
-                ? "bg-amber-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            🟡 Obesitas ({totalMedium})
-          </button>
         </div>
       </div>
 
       {/* Anomaly Table */}
       {filteredAnomalies.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center shadow-sm">
-          <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-semibold text-gray-900">
-            Tidak Ditemukan Pasien Anomali
-          </h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
+        <div className="py-10">
+          <h3 className="m-0 font-serif text-lg text-gray-800">Tidak Ditemukan Pasien Anomali</h3>
+          <p className="m-0 mt-1 text-sm text-gray-600 max-w-md">
             Semua pasien pada kriteria ini dalam batas normal, atau data belum dimuat. Klik tombol "✨ Muat Data Demo" di atas untuk mencoba alur WhatsApp!
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-gray-600">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold uppercase text-[11px] tracking-wider">
-                <tr>
-                  <th className="py-3.5 px-4">Nama Pasien & NIK</th>
-                  <th className="py-3.5 px-4">No. WhatsApp (Bebas Edit)</th>
-                  <th className="py-3.5 px-4">Pengukuran Klinis</th>
-                  <th className="py-3.5 px-4">Reason Why (Alasan Klinis)</th>
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                  <th className="py-3.5 px-4 text-center">Aksi Pengingat</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredAnomalies.map((item) => {
-                  const isSent = !!sentMap[item.id];
-                  const isHigh = item.severity === "high";
-                  const isEditingThisPhone = editingPhoneId === item.id;
+        <div className="tabel-wadah">
+          <table className="tabel tabel--kartu">
+            <thead>
+              <tr>
+                <th>Nama Pasien & NIK</th>
+                <th>No. WhatsApp (Bebas Edit)</th>
+                <th>Pengukuran Klinis</th>
+                <th>Reason Why (Alasan Klinis)</th>
+                <th className="tengah">Status</th>
+                <th className="tengah">Aksi Pengingat</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAnomalies.map((item) => {
+                const isSent = !!sentMap[item.id];
+                const isHigh = item.severity === "high";
+                const isEditingThisPhone = editingPhoneId === item.id;
 
-                  return (
-                    <tr
-                      key={item.id}
-                      className={`hover:bg-gray-50/80 transition-colors ${
-                        isSent ? "bg-emerald-50/30" : ""
-                      }`}
-                    >
-                      {/* Nama & NIK */}
-                      <td className="py-3.5 px-4 font-medium text-gray-900">
-                        <div className="font-semibold text-gray-900 text-sm">
-                          {item.patient.Nama || "(Tanpa Nama)"}
+                return (
+                  <tr key={item.id}>
+                    {/* Nama & NIK */}
+                    <td className="sel-penuh">
+                      <div className="font-medium">{item.patient.Nama || "(Tanpa Nama)"}</div>
+                      <div className="nik">
+                        NIK: {item.patient.NIK || "-"} | {item.patient.Alamat || "-"}
+                      </div>
+                    </td>
+
+                    {/* No. WhatsApp (Editable) */}
+                    <td data-label="No. WhatsApp">
+                      {isEditingThisPhone ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={tempPhoneInput}
+                            onChange={(e) => setTempPhoneInput(e.target.value)}
+                            placeholder="08112294396"
+                            className="isian isian--pendek angka"
+                            autoFocus
+                          />
+                          <button onClick={() => saveEditPhone(item.id)} className="tombol tombol--kecil">
+                            Simpan
+                          </button>
+                          <button onClick={() => setEditingPhoneId(null)} className="tutup" aria-label="Batal">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <div className="text-[11px] text-gray-400 font-mono mt-0.5">
-                          NIK: {item.patient.NIK || "-"} | {item.patient.Alamat || "-"}
-                        </div>
-                      </td>
-
-                      {/* No. WhatsApp (Editable) */}
-                      <td className="py-3.5 px-4">
-                        {isEditingThisPhone ? (
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              value={tempPhoneInput}
-                              onChange={(e) => setTempPhoneInput(e.target.value)}
-                              placeholder="08112294396"
-                              className="px-2 py-1 border border-blue-400 rounded text-xs font-mono w-32 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              autoFocus
-                            />
-                            <button
-                              onClick={() => saveEditPhone(item.id)}
-                              className="px-2 py-1 bg-blue-600 text-white rounded text-[11px] font-semibold hover:bg-blue-700"
-                            >
-                              Simpan
-                            </button>
-                            <button
-                              onClick={() => setEditingPhoneId(null)}
-                              className="p-1 text-gray-400 hover:text-gray-600"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 group">
-                            {item.displayPhone ? (
-                              <div className="flex items-center gap-1.5 font-mono text-gray-700">
-                                <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>{item.displayPhone}</span>
-                              </div>
-                            ) : (
-                              <span className="text-rose-500 italic font-sans text-[11px]">
-                                Belum ada nomor
-                              </span>
-                            )}
-
-                            <button
-                              onClick={() =>
-                                startEditPhone(item.id, item.displayPhone || "")
-                              }
-                              title="Edit nomor pasien ini"
-                              className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-blue-600 transition-opacity"
-                            >
-                              <Edit2 className="w-3 h-3" />
-                            </button>
-
-                            {phoneOverrides[item.id] !== undefined && (
-                              <button
-                                onClick={() => {
-                                  const copy = { ...phoneOverrides };
-                                  delete copy[item.id];
-                                  setPhoneOverrides(copy);
-                                }}
-                                title="Reset ke nomor default"
-                                className="p-1 text-gray-400 hover:text-rose-600"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Parameter */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
-                          {item.tensiStr && (
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                isHigh
-                                  ? "bg-rose-100 text-rose-700"
-                                  : "bg-amber-100 text-amber-700"
-                              }`}
-                            >
-                              Tensi: {item.tensiStr} mmHg
-                            </span>
-                          )}
-                          {item.imtVal && (
-                            <div>
-                              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700">
-                                IMT: {item.imtVal}
-                              </span>
+                      ) : (
+                        <div className="flex items-center gap-2 group">
+                          {item.displayPhone ? (
+                            <div className="flex items-center gap-1.5 angka">
+                              <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>{item.displayPhone}</span>
                             </div>
+                          ) : (
+                            <span className="text-red-600 italic text-xs">Belum ada nomor</span>
+                          )}
+
+                          <button
+                            onClick={() => startEditPhone(item.id, item.displayPhone || "")}
+                            title="Edit nomor pasien ini"
+                            className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-blue-600 transition-opacity"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+
+                          {phoneOverrides[item.id] !== undefined && (
+                            <button
+                              onClick={() => {
+                                const copy = { ...phoneOverrides };
+                                delete copy[item.id];
+                                setPhoneOverrides(copy);
+                              }}
+                              title="Reset ke nomor default"
+                              className="p-1 text-gray-400 hover:text-red-600"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                            </button>
                           )}
                         </div>
-                      </td>
+                      )}
+                    </td>
 
-                      {/* Reason Why */}
-                      <td className="py-3.5 px-4 max-w-sm">
-                        <div className="space-y-1">
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
-                              isHigh
-                                ? "bg-rose-600 text-white"
-                                : "bg-amber-500 text-white"
-                            }`}
-                          >
-                            {item.category}
-                          </span>
-                          <p className="text-[11px] text-gray-600 leading-relaxed">
-                            {item.reasons[0]}
-                          </p>
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3.5 px-4 text-center">
-                        {isSent ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Sudah Dibuka
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-gray-100 text-gray-500">
-                            Belum Dikirim
+                    {/* Parameter */}
+                    <td data-label="Pengukuran">
+                      <div className="space-y-1">
+                        {item.tensiStr && (
+                          <span className={`tanda ${isHigh ? "tanda--galat" : "tanda--awas"}`}>
+                            Tensi: {item.tensiStr} mmHg
                           </span>
                         )}
-                      </td>
+                        {item.imtVal && (
+                          <div>
+                            <span className="tanda tanda--pelan">IMT: {item.imtVal}</span>
+                          </div>
+                        )}
+                      </div>
+                    </td>
 
-                      {/* Aksi */}
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => setSelectedPreview(item)}
-                            title="Pratinjau Pesan"
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-gray-200"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                    {/* Reason Why */}
+                    <td className="max-w-sm sel-penuh" data-label="Alasan Klinis">
+                      <div className="space-y-1">
+                        <span className={`tanda ${isHigh ? "tanda--galat" : "tanda--awas"} uppercase text-[11px]`}>
+                          {item.category}
+                        </span>
+                        <p className="m-0 text-xs text-gray-600 leading-relaxed">{item.reasons[0]}</p>
+                      </div>
+                    </td>
 
-                          <button
-                            onClick={() => handleSendWhatsApp(item)}
-                            disabled={!item.formattedPhone}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs shadow-sm transition-all ${
-                              !item.formattedPhone
-                                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                                : isSent
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white"
-                            }`}
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>{isSent ? "Kirim Ulang" : "Kirim WA"}</span>
-                            <ExternalLink className="w-3 h-3 opacity-70" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    {/* Status */}
+                    <td className="tengah" data-label="Status">
+                      {isSent ? (
+                        <span className="tanda tanda--ok">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Sudah Dibuka
+                        </span>
+                      ) : (
+                        <span className="tanda tanda--pelan">Belum Dikirim</span>
+                      )}
+                    </td>
+
+                    {/* Aksi */}
+                    <td className="tengah sel-aksi">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => setSelectedPreview(item)}
+                          title="Pratinjau Pesan"
+                          aria-label="Pratinjau Pesan"
+                          className="tombol tombol--kecil"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          onClick={() => handleSendWhatsApp(item)}
+                          disabled={!item.formattedPhone}
+                          className={`tombol tombol--kecil ${isSent ? "" : "tombol--isi"}`}
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{isSent ? "Kirim Ulang" : "Kirim WA"}</span>
+                          <ExternalLink className="w-3 h-3 opacity-70" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
       {/* Message Preview Modal */}
       {selectedPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl relative animate-in fade-in duration-200">
-            <button
-              onClick={() => setSelectedPreview(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
-              <MessageCircle className="w-5 h-5" />
-              <span>Pratinjau Pesan WhatsApp Resmi Puskesmas Mabu'un</span>
-            </div>
-
-            <div className="mt-3 text-xs text-gray-600 flex items-center justify-between">
+        <div className="lapis" role="dialog" aria-modal="true">
+          <div className="dialog">
+            <div className="dialog-kepala">
               <div>
-                Penerima: <strong className="text-gray-900">{selectedPreview.patient.Nama}</strong>
+                <p className="kop-instansi">Pratinjau Pesan WhatsApp Resmi Puskesmas Mabu'un</p>
+                <h2>{selectedPreview.patient.Nama}</h2>
               </div>
-              <div className="font-mono bg-gray-100 px-2 py-0.5 rounded text-gray-700">
-                Target: {selectedPreview.displayPhone || selectedPreview.formattedPhone || "Tanpa Nomor"}
-              </div>
+              <button onClick={() => setSelectedPreview(null)} className="tutup" aria-label="Tutup">
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            {/* Simulated WhatsApp Chat Bubble */}
-            <div className="mt-4 bg-[#EFEAE2] p-4 rounded-xl border border-gray-200 text-gray-900 text-xs font-sans leading-relaxed whitespace-pre-wrap max-h-80 overflow-y-auto shadow-inner">
-              <div className="bg-white p-3.5 rounded-lg shadow-sm max-w-md">
-                {selectedPreview.waMessage}
-              </div>
-            </div>
+            <p className="m-0 text-sm text-gray-600">
+              Target: <span className="angka text-gray-900">{selectedPreview.displayPhone || selectedPreview.formattedPhone || "Tanpa Nomor"}</span>
+            </p>
 
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                onClick={() => setSelectedPreview(null)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-              >
+            <div className="pesan">{selectedPreview.waMessage}</div>
+
+            <div className="dialog-aksi">
+              <button onClick={() => setSelectedPreview(null)} className="tombol tombol--garis">
                 Tutup
               </button>
-
               <button
                 onClick={() => {
                   handleSendWhatsApp(selectedPreview);
                   setSelectedPreview(null);
                 }}
                 disabled={!selectedPreview.formattedPhone}
-                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+                className="tombol tombol--utama"
               >
                 <span>Buka di WhatsApp Web</span>
                 <ArrowRight className="w-4 h-4" />

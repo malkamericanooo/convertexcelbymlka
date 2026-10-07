@@ -35,18 +35,18 @@ export function FileUpload({ onFileAccepted, currentFile, disabled = false }: Fi
 
   if (currentFile) {
     return (
-      <div className="border border-green-200 bg-green-50 rounded-lg p-4 flex items-center justify-between gap-3">
+      <div className="berhasil flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <FileCheck className="text-green-600 w-6 h-6 shrink-0" />
+          <FileCheck className="w-6 h-6 shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-medium text-green-800 truncate">{currentFile.name}</p>
-            <p className="text-xs text-green-600">{formatFileSize(currentFile.size)}</p>
+            <p className="m-0 font-medium truncate">{currentFile.name}</p>
+            <p className="m-0 kecil angka">{formatFileSize(currentFile.size)}</p>
           </div>
         </div>
         {!disabled && (
           <button
             onClick={() => onFileAccepted(currentFile)}
-            className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+            className="tutup"
             title="Ganti file"
             aria-label="Ganti file"
           >
@@ -61,34 +61,28 @@ export function FileUpload({ onFileAccepted, currentFile, disabled = false }: Fi
     <div>
       <div
         {...getRootProps()}
-        className={`
-          border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer
-          ${isDragActive
-            ? "border-blue-500 bg-blue-50"
-            : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
-          }
-          ${disabled ? "opacity-50 cursor-not-allowed" : ""}
-        `}
+        className={`unggah ${isDragActive ? "unggah--seret" : ""} ${disabled ? "unggah--mati opacity-60" : ""}`}
       >
         <input {...getInputProps()} data-testid="file-input" />
-        <UploadCloud className="mx-auto w-10 h-10 text-gray-400 mb-3" />
-        {isDragActive ? (
-          <p className="text-blue-600 font-medium text-sm">Lepas file di sini...</p>
-        ) : (
-          <>
-            <p className="text-gray-700 font-medium text-sm">
-              Drag & drop file Excel, atau{" "}
-              <span className="text-blue-600 underline">klik untuk memilih</span>
-            </p>
-            <p className="text-gray-400 text-xs mt-1">Hanya file .xlsx yang didukung</p>
-          </>
-        )}
+        <div className="flex items-start gap-4">
+          <UploadCloud className="w-7 h-7 mt-1 text-blue-600 shrink-0" />
+          <div>
+            {isDragActive ? (
+              <p className="unggah-judul">Lepas file di sini...</p>
+            ) : (
+              <>
+                <p className="unggah-judul">Seret file Excel ke sini</p>
+                <p className="unggah-sub">
+                  atau <span className="tautan">klik untuk memilih</span> · hanya file .xlsx yang didukung
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       {fileRejections.length > 0 && (
-        <p className="text-red-500 text-xs mt-2">
-          File tidak valid. Hanya file .xlsx yang diterima.
-        </p>
+        <p className="galat">File tidak valid. Hanya file .xlsx yang diterima.</p>
       )}
     </div>
   );
