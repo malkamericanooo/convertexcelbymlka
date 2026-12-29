@@ -4,11 +4,12 @@ import { UploadCloud, FileCheck, X } from "lucide-react";
 
 interface FileUploadProps {
   onFileAccepted: (file: File) => void;
+  onClear: () => void;
   currentFile: File | null;
   disabled?: boolean;
 }
 
-export function FileUpload({ onFileAccepted, currentFile, disabled = false }: FileUploadProps) {
+export function FileUpload({ onFileAccepted, onClear, currentFile, disabled = false }: FileUploadProps) {
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
       if (acceptedFiles.length > 0) {
@@ -45,7 +46,7 @@ export function FileUpload({ onFileAccepted, currentFile, disabled = false }: Fi
         </div>
         {!disabled && (
           <button
-            onClick={() => onFileAccepted(currentFile)}
+            onClick={onClear}
             className="tutup"
             title="Ganti file"
             aria-label="Ganti file"

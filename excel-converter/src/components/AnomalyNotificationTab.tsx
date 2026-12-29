@@ -4,7 +4,6 @@ import {
   detectPatientAnomalies,
   cleanPhoneNumber,
   DEMO_PATIENTS,
-  HARDCODED_WA_MESSAGE,
 } from "../utils/anomalyDetector";
 import {
   MessageCircle,
@@ -25,13 +24,9 @@ import {
 
 interface AnomalyNotificationTabProps {
   patients: PatientData[];
-  onLoadDemo?: () => void;
 }
 
-export function AnomalyNotificationTab({
-  patients,
-  onLoadDemo: _onLoadDemo,
-}: AnomalyNotificationTabProps) {
+export function AnomalyNotificationTab({ patients }: AnomalyNotificationTabProps) {
   const [sentMap, setSentMap] = useState<Record<string, boolean>>({});
   const [selectedPreview, setSelectedPreview] = useState<PatientAnomaly | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,36 +37,27 @@ export function AnomalyNotificationTab({
   const [editingPhoneId, setEditingPhoneId] = useState<string | null>(null);
   const [tempPhoneInput, setTempPhoneInput] = useState("");
 
-  // Target nomor uji coba langsung aktif (default 08112294396)
-  const [globalOverridePhone, setGlobalOverridePhone] = useState("08112294396");
+  // Nomor uji coba: kosong = pesan ke nomor pasien. Kalau diisi, berlaku untuk semua baris.
+  const [globalOverridePhone, setGlobalOverridePhone] = useState("");
+  const testPhone = globalOverridePhone.trim();
 
-  // Detect anomalies from patient list (langsung tampilkan demo jika belum ada data upload)
-  const baseAnomalies = useMemo(() => {
-    return detectPatientAnomalies(patients.length > 0 ? patients : DEMO_PATIENTS);
-  }, [patients]);
+  // Langsung tampilkan data contoh jika belum ada data upload
+  const isDemo = patients.length === 0 || patients === DEMO_PATIENTS;
+  const source = patients.length > 0 ? patients : DEMO_PATIENTS;
+  const baseAnomalies = useMemo(() => detectPatientAnomalies(source), [source]);
 
-  // Apply phone overrides or target phone
+  // Nomor tujuan per baris: nomor uji coba > yang diketik petugas > dari file
   const anomalies = useMemo(() => {
     return baseAnomalies.map((item) => {
-      const activePhone =
-        phoneOverrides[item.id] !== undefined
-          ? phoneOverrides[item.id]
-          : globalOverridePhone || item.patient.Telepon || "08112294396";
-
+      const activePhone = testPhone || (phoneOverrides[item.id] ?? item.patient.Telepon);
       const formattedPhone = cleanPhoneNumber(activePhone);
       const waUrl = formattedPhone
-        ? `https://wa.me/${formattedPhone}?text=${encodeURIComponent(HARDCODED_WA_MESSAGE)}`
+        ? `https://wa.me/${formattedPhone}?text=${encodeURIComponent(item.waMessage)}`
         : "";
 
-      return {
-        ...item,
-        formattedPhone,
-        waUrl,
-        displayPhone: activePhone,
-        waMessage: HARDCODED_WA_MESSAGE,
-      };
+      return { ...item, formattedPhone, waUrl, displayPhone: activePhone };
     });
-  }, [baseAnomalies, phoneOverrides, globalOverridePhone]);
+  }, [baseAnomalies, phoneOverrides, testPhone]);
 
   // Filter based on search query and severity
   const filteredAnomalies = useMemo(() => {
@@ -92,15 +78,11 @@ export function AnomalyNotificationTab({
   const totalMedium = anomalies.filter((a) => a.severity === "medium").length;
   const totalSent = Object.values(sentMap).filter(Boolean).length;
 
-  const handleSendWhatsApp = (item: PatientAnomaly & { displayPhone?: string }) => {
-    const rawTarget = item.displayPhone || globalOverridePhone || "08112294396";
-    const phone = cleanPhoneNumber(rawTarget) || "628112294396";
-    setSentMap((prev) => ({ ...prev, [item.id]: true }));
-    window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(HARDCODED_WA_MESSAGE)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+  const handleSendWhatsApp = (item: PatientAnomaly) => {
+    if (!item.waUrl) return;
+    // Kiriman uji coba tidak sampai ke pasien, jadi tidak ditandai terkirim
+    if (!testPhone) setSentMap((prev) => ({ ...prev, [item.id]: true }));
+    window.open(item.waUrl, "_blank", "noopener,noreferrer");
   };
 
   const startEditPhone = (id: string, currentVal: string) => {
@@ -115,41 +97,25 @@ export function AnomalyNotificationTab({
 
   return (
     <div>
-      {/* 1-Click Direct Test Action */}
       <section className="bagian">
         <div className="bagian-kepala">
           <h2>Skrining & Kirim WhatsApp Pasien</h2>
           <span className="tanda tanda--ok">Format Revisi Kepala Puskesmas</span>
         </div>
-        <div className="bagian-isi flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <p className="m-0 text-gray-600 max-w-xl">
-            Pesan resmi hardcoded persis sesuai instruksi Kepala Puskesmas. Sekali klik langsung membuka WhatsApp Web tanpa langkah tambahan.
-          </p>
-          <button
-            onClick={() => {
-              const phone = cleanPhoneNumber(globalOverridePhone) || "628112294396";
-              window.open(
-                `https://wa.me/${phone}?text=${encodeURIComponent(HARDCODED_WA_MESSAGE)}`,
-                "_blank",
-                "noopener,noreferrer"
-              );
-            }}
-            className="tombol tombol--utama"
-          >
-            <MessageCircle className="w-5 h-5" />
-            <span>Kirim WA Langsung ({globalOverridePhone})</span>
-            <ExternalLink className="w-4 h-4 opacity-80" />
-          </button>
-        </div>
       </section>
 
-      {/* Input Bebas Ganti Nomor Uji Coba */}
+      {isDemo && (
+        <div role="note" className="peringatan">
+          <strong>Data contoh.</strong> Ini bukan data pasien. Upload file di tab 1 untuk melihat pasien Anda.
+        </div>
+      )}
+
       <div className="catatan flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Settings className="w-5 h-5 text-blue-600 shrink-0" />
           <div>
-            <strong className="text-gray-900">Nomor WhatsApp Tujuan Uji Coba</strong>
-            <p className="m-0 kecil">Bisa langsung Anda ubah jika ingin mengirim ke nomor lain.</p>
+            <strong className="text-gray-900">Nomor uji coba (opsional)</strong>
+            <p className="m-0 kecil">Kosongkan agar pesan ke nomor pasien. Kalau diisi, semua pesan ke nomor ini.</p>
           </div>
         </div>
         <label className="flex items-center gap-2 w-full sm:w-auto">
@@ -158,17 +124,24 @@ export function AnomalyNotificationTab({
             type="text"
             value={globalOverridePhone}
             onChange={(e) => setGlobalOverridePhone(e.target.value)}
-            placeholder="08112294396"
+            placeholder="Kosong"
             className="isian isian--pendek angka"
           />
         </label>
       </div>
 
+      {testPhone && (
+        <div role="alert" className="peringatan">
+          <strong>Mode uji coba:</strong> semua pesan dikirim ke nomor uji coba{" "}
+          <b className="angka">{testPhone}</b>, bukan ke pasien.
+        </div>
+      )}
+
       {/* Ringkasan angka */}
       <dl className="rinci-daftar mt-7">
         <div className="rinci">
           <dt><Activity className="w-3.5 h-3.5 inline mr-1" />Total Pasien</dt>
-          <dd>{patients.length}</dd>
+          <dd>{source.length}</dd>
         </div>
         <div className="rinci rinci--merah">
           <dt><HeartPulse className="w-3.5 h-3.5 inline mr-1 text-red-600" />Hipertensi (Urgent)</dt>
@@ -247,12 +220,12 @@ export function AnomalyNotificationTab({
                     {/* No. WhatsApp (Editable) */}
                     <td data-label="No. WhatsApp">
                       {isEditingThisPhone ? (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <input
                             type="text"
                             value={tempPhoneInput}
                             onChange={(e) => setTempPhoneInput(e.target.value)}
-                            placeholder="08112294396"
+                            placeholder="08xxxxxxxxxx"
                             className="isian isian--pendek angka"
                             autoFocus
                           />
@@ -274,26 +247,30 @@ export function AnomalyNotificationTab({
                             <span className="text-red-600 italic text-xs">Belum ada nomor</span>
                           )}
 
-                          <button
-                            onClick={() => startEditPhone(item.id, item.displayPhone || "")}
-                            title="Edit nomor pasien ini"
-                            className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-blue-600 transition-opacity"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                          </button>
+                          {!testPhone && (
+                            <>
+                              <button
+                                onClick={() => startEditPhone(item.id, item.displayPhone || "")}
+                                title="Edit nomor pasien ini"
+                                className="sm:opacity-0 sm:group-hover:opacity-100 p-1 text-gray-400 hover:text-blue-600 transition-opacity"
+                              >
+                                <Edit2 className="w-3 h-3" />
+                              </button>
 
-                          {phoneOverrides[item.id] !== undefined && (
-                            <button
-                              onClick={() => {
-                                const copy = { ...phoneOverrides };
-                                delete copy[item.id];
-                                setPhoneOverrides(copy);
-                              }}
-                              title="Reset ke nomor default"
-                              className="p-1 text-gray-400 hover:text-red-600"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                            </button>
+                              {phoneOverrides[item.id] !== undefined && (
+                                <button
+                                  onClick={() => {
+                                    const copy = { ...phoneOverrides };
+                                    delete copy[item.id];
+                                    setPhoneOverrides(copy);
+                                  }}
+                                  title="Reset ke nomor default"
+                                  className="p-1 text-gray-400 hover:text-red-600"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       )}
@@ -339,7 +316,7 @@ export function AnomalyNotificationTab({
 
                     {/* Aksi */}
                     <td className="tengah sel-aksi">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex flex-wrap items-center justify-center gap-2">
                         <button
                           onClick={() => setSelectedPreview(item)}
                           title="Pratinjau Pesan"
@@ -355,7 +332,7 @@ export function AnomalyNotificationTab({
                           className={`tombol tombol--kecil ${isSent ? "" : "tombol--isi"}`}
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          <span>{isSent ? "Kirim Ulang" : "Kirim WA"}</span>
+                          <span>{!item.formattedPhone ? "Tidak ada nomor" : isSent ? "Kirim Ulang" : "Kirim WA"}</span>
                           <ExternalLink className="w-3 h-3 opacity-70" />
                         </button>
                       </div>
@@ -383,7 +360,8 @@ export function AnomalyNotificationTab({
             </div>
 
             <p className="m-0 text-sm text-gray-600">
-              Target: <span className="angka text-gray-900">{selectedPreview.displayPhone || selectedPreview.formattedPhone || "Tanpa Nomor"}</span>
+              {testPhone ? "Nomor uji coba (bukan pasien): " : "Target: "}
+              <span className="angka text-gray-900">{selectedPreview.displayPhone || "Tanpa Nomor"}</span>
             </p>
 
             <div className="pesan">{selectedPreview.waMessage}</div>
@@ -400,7 +378,7 @@ export function AnomalyNotificationTab({
                 disabled={!selectedPreview.formattedPhone}
                 className="tombol tombol--utama"
               >
-                <span>Buka di WhatsApp Web</span>
+                <span>{selectedPreview.formattedPhone ? "Buka di WhatsApp Web" : "Tidak ada nomor"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

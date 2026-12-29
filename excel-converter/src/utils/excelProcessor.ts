@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
-import { PatientData, ValidationResult, ColumnValidation, RowValidation, ProcessResult } from "../types";
+import { PatientData, ValidationResult, ColumnValidation, RowValidation, ProcessResult, SheetHeader } from "../types";
 import { validateNIK, validateTanggalLahir, validateIMT, calculateIMT, isEmptyValue } from "./validators";
 import { sanitizeForExcel } from "./sanitizer";
 import { sortPatientsByBirthDate } from "./sortPatients";
@@ -83,6 +83,102 @@ function isHeaderText(val: ExcelJS.CellValue): boolean {
   return s === "NIK" || s === "NAMA PASIEN*" || s === "NAMA" || s === "TANGGAL PEMERIKSAAN*";
 }
 
+function readHeader(worksheet: ExcelJS.Worksheet, nikRow: number, nikCol: number): SheetHeader {
+  // Satu baris grup di atas "NIK", baris NIK, lalu sub-judul (NIK-nya sel gabungan)
+  const rows = nikRow > 1 ? [nikRow - 1, nikRow] : [nikRow];
+  for (let r = nikRow + 1; isHeaderText(worksheet.getRow(r).getCell(nikCol).value); r++) rows.push(r);
+
+  // Scan only actual used columns — avoid iterating up to Excel's max (16384)
+  let lastCol = 0;
+  for (const r of rows) {
+    worksheet.getRow(r).eachCell({ includeEmpty: false }, (_, c) => {
+      if (c > lastCol) lastCol = c;
+    });
+  }
+  const maxCols = Math.max(lastCol, 120);
+
+  const header: SheetHeader = { row: [], paths: [] };
+  for (let c = 1; c <= maxCols; c++) {
+    header.row.push(normalizeHeader(worksheet.getRow(nikRow).getCell(c).value));
+    const path: string[] = [];
+    for (const r of rows) {
+      const text = cellToString(worksheet.getRow(r).getCell(c).value).replace(/\s+/g, " ").trim();
+      if (text && text !== path[path.length - 1]) path.push(text);
+    }
+    header.paths.push(path);
+  }
+  return header;
+}
+
+const KEY_COLS = ["nik", "nama", "tanggalLahir", "alamat", "sistol", "diastol"] as const;
+
+// Nama lain yang juga diterima saat membaca file
+const HEADER_ALIASES: Record<string, string> = {
+  NAMA: "NAMAPASIEN",
+  TGLLAHIR: "TANGGALLAHIR",
+  TELEPON: "NOTELPHP",
+  NOTELEPON: "NOTELPHP",
+  TELP: "NOTELPHP",
+  HP: "NOTELPHP",
+  NOHP: "NOTELPHP",
+  ALAMATLENGKAP: "ALAMAT",
+  SISTOLE: "SISTOL",
+  TDSISTOL: "SISTOL",
+  DIASTOLE: "DIASTOL",
+  TDDIASTOL: "DIASTOL",
+  TINGGIBADAN: "TINGGIBADANCM",
+  BERATBADAN: "BERATBADANKG",
+};
+
+const headerKey = (text: string): string => text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+const leafKey = (path: string[]): string => headerKey(path[path.length - 1] ?? "");
+const pathKey = (path: string[]): string => path.map(headerKey).join("|");
+
+/** Indeks kolom template untuk tiap kolom input (-1 = tidak ada atau meragukan). */
+function matchColumns(input: string[][], template: string[][]): number[] {
+  const only = (test: (p: string[]) => boolean): number => {
+    const hits = template.flatMap((p, i) => (p.length && test(p) ? [i] : []));
+    return hits.length === 1 ? hits[0] : -1;
+  };
+
+  const found = input.map((path) => {
+    if (!path.length) return { target: -1, exact: false };
+    const leaf = leafKey(path);
+    let target = only((p) => leafKey(p) === leaf);
+    if (target < 0) target = only((p) => pathKey(p) === pathKey(path));
+    if (target >= 0) return { target, exact: true };
+    const alias = HEADER_ALIASES[leaf];
+    return { target: alias ? only((p) => leafKey(p) === alias) : -1, exact: false };
+  });
+
+  // Dua kolom input ke satu kolom template: judul persis menang, kalau seri jangan ditebak
+  return found.map(({ target, exact }, i) => {
+    const rival = found.some((f, j) => j !== i && f.target === target && (f.exact || !exact));
+    return target >= 0 && !rival ? target : -1;
+  });
+}
+
+export class WrongReportError extends Error {}
+
+const DAILY_TRACKER_REPORTS = [
+  { name: "Laporan Harian", headers: [["NAMA PASIEN"], ["SISTOLE"], ["DIASTOLE"], ["ICD-X 1", "DIAGNOSA 1"]] },
+  { name: "Laporan Pemeriksaan Laboratorium", headers: [["NAMA PASIEN"], ["ID KTP/PASPOR"], ["PEMERIKSAAN"], ["HASIL"]] },
+];
+
+/** Laporan ePuskesmas yang sering salah diupload ke sini. */
+function rejectOtherReports(worksheet: ExcelJS.Worksheet): void {
+  for (let r = 1; r <= Math.min(worksheet.rowCount, 40); r++) {
+    const cells = new Set<string>();
+    worksheet.getRow(r).eachCell({ includeEmpty: false }, (cell) => {
+      cells.add(normalizeHeader(cell.value));
+    });
+    const report = DAILY_TRACKER_REPORTS.find((rep) => rep.headers.every((alt) => alt.some((h) => cells.has(h))));
+    if (report) {
+      throw new WrongReportError(`Ini ${report.name} dari ePuskesmas, bukan file SIPTM. Upload di Daily Tracker.`);
+    }
+  }
+}
+
 export async function readExcelFile(file: File): Promise<PatientData[]> {
   const arrayBuffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
@@ -90,6 +186,7 @@ export async function readExcelFile(file: File): Promise<PatientData[]> {
 
   const worksheet = workbook.worksheets[0];
   if (!worksheet) throw new Error("File Excel tidak memiliki worksheet.");
+  rejectOtherReports(worksheet);
 
   let headerRowNum = -1;
   let nikColIdx = -1;
@@ -114,19 +211,9 @@ export async function readExcelFile(file: File): Promise<PatientData[]> {
     throw new Error('Kolom "NIK" tidak ditemukan. Pastikan file sudah benar.');
   }
 
-  const headerRow = worksheet.getRow(headerRowNum);
-  const headers: string[] = [];
-  // Scan only actual used columns — avoid iterating up to Excel's max (16384)
-  let lastHeaderCol = 0;
-  headerRow.eachCell({ includeEmpty: false }, (_, colNum) => {
-    if (colNum > lastHeaderCol) lastHeaderCol = colNum;
-  });
-  const maxCols = Math.max(lastHeaderCol, 120);
-  for (let c = 1; c <= maxCols; c++) {
-    headers.push(normalizeHeader(headerRow.getCell(c).value));
-  }
-
-  const cols = buildColMap(headers);
+  const header = readHeader(worksheet, headerRowNum, nikColIdx);
+  const maxCols = header.row.length;
+  const cols = buildColMap(header.row);
 
   let firstDataRow = -1;
   for (let r = headerRowNum + 1; r <= Math.min(worksheet.rowCount, headerRowNum + 10); r++) {
@@ -184,6 +271,7 @@ export async function readExcelFile(file: File): Promise<PatientData[]> {
       Sistol: cols.sistol >= 0 ? getStr(cols.sistol) : "",
       Diastol: cols.diastol >= 0 ? getStr(cols.diastol) : "",
       rawValues,
+      header,
     });
   }
 
@@ -311,7 +399,10 @@ export async function injectExtLst(templateBuffer: ArrayBuffer, outputBuffer: Ar
   }
 }
 
-export async function exportToTemplate(patients: PatientData[]): Promise<Blob> {
+export async function exportToTemplate(
+  patients: PatientData[],
+  onSkipped?: (columns: string[]) => void
+): Promise<Blob> {
   let workbook: ExcelJS.Workbook;
   let templateBuffer: ArrayBuffer | null = null;
 
@@ -360,14 +451,42 @@ export async function exportToTemplate(patients: PatientData[]): Promise<Blob> {
     }
   }
 
+  // Susunan kolom sama dengan template: salin per posisi. Beda: cocokkan per nama judul.
+  const header = patients[0]?.header;
+  let targets: number[] | null = null;
+  let templateCols = 0;
+  if (header && templateHeaderRow >= 0) {
+    const template = readHeader(worksheet, templateHeaderRow, templateNikCol);
+    const inputMap = buildColMap(header.row);
+    const templateMap = buildColMap(template.row);
+    if (KEY_COLS.some((k) => inputMap[k] !== templateMap[k])) {
+      targets = matchColumns(header.paths, template.paths);
+      templateCols = template.paths.length;
+      const skipped = header.paths.flatMap((path, c) => {
+        if (targets![c] >= 0) return [];
+        if (path.length) return [path[path.length - 1]];
+        const hasData = patients.some((p) => p.rawValues[c] != null);
+        return hasData ? [`Kolom ${worksheet.getColumn(c + 1).letter} (tanpa judul)`] : [];
+      });
+      onSkipped?.([...new Set(skipped)]);
+    }
+  }
+
   for (let i = 0; i < patients.length; i++) {
     const patient = patients[i];
     const rowNum = startRow + i;
     const row = worksheet.getRow(rowNum);
 
-    const rawLen = patient.rawValues.length;
-    for (let c = 1; c <= rawLen; c++) {
-      const raw = patient.rawValues[c - 1];
+    let values = patient.rawValues;
+    if (targets) {
+      values = new Array<RawValue>(templateCols).fill(null);
+      for (let c = 0; c < targets.length; c++) {
+        if (targets[c] >= 0) values[targets[c]] = patient.rawValues[c];
+      }
+    }
+
+    for (let c = 1; c <= values.length; c++) {
+      const raw = values[c - 1];
       const cell = row.getCell(c);
       
       if (raw != null) {

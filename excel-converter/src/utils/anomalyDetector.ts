@@ -2,7 +2,7 @@ import { PatientData, PatientAnomaly, AnomalySeverity } from "../types";
 
 /**
  * Standardize Indonesian phone number to international 62 format (without + or dashes)
- * e.g. 08112294396 -> 628112294396
+ * e.g. 080000000001 -> 6280000000001. Returns "" when the number cannot be used.
  */
 export function cleanPhoneNumber(phone: string): string {
   if (!phone) return "";
@@ -12,24 +12,39 @@ export function cleanPhoneNumber(phone: string): string {
   } else if (digits.startsWith("8")) {
     digits = "62" + digits;
   }
-  return digits;
+  // Terlalu pendek, atau dua nomor dalam satu sel: jangan ditebak
+  return /^\d{10,15}$/.test(digits) ? digits : "";
 }
 
 /**
- * Generate official, personalized Puskesmas Mabu'un reminder message (Revisi Kepala Puskesmas)
+ * Pesan pengingat resmi Puskesmas Mabu'un (Revisi Kepala Puskesmas).
+ * Teksnya disetujui Kepala Puskesmas: jangan ubah kata, spasi, atau baris.
  */
-export const HARDCODED_WA_MESSAGE = `PEMBERITAHUAN HASIL SKRINING KESEHATAN
+export function buildWhatsAppMessage(
+  nama: string,
+  tensiStr: string,
+  imtStr: string,
+  reasons: string[]
+): string {
+  const sapaan = nama.trim() ? `Bapak/Ibu ${nama.trim().toUpperCase()}` : "Bapak/Ibu";
+  const hasil = [
+    tensiStr && `• Tekanan Darah: ${tensiStr} mmHg`,
+    imtStr && `• Indeks Massa Tubuh (IMT): ${imtStr}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const catatan = reasons.map((r) => `•  ${r}`).join("\n");
+
+  return `PEMBERITAHUAN HASIL SKRINING KESEHATAN
 PUSKESMAS MABU'UN
 
-Salam sehat Bapak/Ibu IBU SITI RAHMA (UJI COBA HIPERTENSI),
+Salam sehat ${sapaan},
 
 Berdasarkan hasil skrining PTM yang telah Anda lakukan di Puskesmas Mabu'un:
-• Tekanan Darah: 148/92 mmHg
-• Indeks Massa Tubuh (IMT): 24.14
+${hasil}
 
 Catatan Petugas Kesehatan:
-•  Tekanan darah Anda (148/92 mmHg) tergolong Hipertensi Derajat 1. 
-Disarankan evaluasi dan pemeriksaan ulang.
+${catatan}
 
 Demi menjaga kesehatan Anda tetap prima dan mencegah risiko komplikasi lebih lanjut, kami menyarankan Bapak/Ibu untuk melakukan pemeriksaan & konsultasi ulang ke Puskesmas Mabu'un.
 
@@ -39,14 +54,6 @@ Jadwal Pendaftaran Puskesmas Mabu'un:
 •  Sabtu : 08.00 - 10.30 WITA
 
 Pesan ini dikirim otomatis oleh Layanan Skrining Penyakit Tidak Menular Puskesmas Mabu'un`;
-
-export function buildWhatsAppMessage(
-  _nama?: string,
-  _tensiStr?: string,
-  _imtStr?: string,
-  _reasons?: string[]
-): string {
-  return HARDCODED_WA_MESSAGE;
 }
 
 /**
@@ -64,27 +71,27 @@ export function detectPatientAnomalies(patients: PatientData[]): PatientAnomaly[
     let severity: AnomalySeverity = "normal";
     let category = "Normal";
 
-    const hasTensi = sistol > 0 && diastol > 0;
-    const tensiStr = hasTensi ? `${sistol}/${diastol}` : "";
+    const tensiStr =
+      sistol > 0 || diastol > 0 ? `${sistol > 0 ? sistol : "-"}/${diastol > 0 ? diastol : "-"}` : "";
 
     // 1. Cek Tekanan Darah (Tensi)
     if (sistol >= 160 || diastol >= 100) {
       severity = "high";
       category = "Hipertensi Derajat 2";
       reasons.push(
-        `Tekanan darah Anda (${sistol}/${diastol} mmHg) tergolong Hipertensi Derajat 2. \nWajib kontrol rutin untuk pencegahan stroke dan penyakit jantung.`
+        `Tekanan darah Anda (${tensiStr} mmHg) tergolong Hipertensi Derajat 2. \nWajib kontrol rutin untuk pencegahan stroke dan penyakit jantung.`
       );
     } else if (sistol >= 140 || diastol >= 90) {
       severity = "high";
       category = "Hipertensi Derajat 1";
       reasons.push(
-        `Tekanan darah Anda (${sistol}/${diastol} mmHg) tergolong Hipertensi Derajat 1. \nDisarankan evaluasi dan pemeriksaan ulang.`
+        `Tekanan darah Anda (${tensiStr} mmHg) tergolong Hipertensi Derajat 1. \nDisarankan evaluasi dan pemeriksaan ulang.`
       );
     } else if (sistol >= 130 || diastol >= 85) {
       severity = "medium";
       category = "Pre-Hipertensi";
       reasons.push(
-        `Tekanan darah Anda (${sistol}/${diastol} mmHg) berada di batas tinggi (Pre-Hipertensi). \nDisarankan perbanyak aktivitas fisik dan kurangi konsumsi garam.`
+        `Tekanan darah Anda (${tensiStr} mmHg) berada di batas tinggi (Pre-Hipertensi). \nDisarankan perbanyak aktivitas fisik dan kurangi konsumsi garam.`
       );
     }
 
@@ -110,7 +117,7 @@ export function detectPatientAnomalies(patients: PatientData[]): PatientAnomaly[
     if (severity !== "normal") {
       const formattedPhone = cleanPhoneNumber(patient.Telepon);
       const waMessage = buildWhatsAppMessage(
-        patient.Nama || "Pasien",
+        patient.Nama,
         tensiStr,
         validImt ? String(imt) : "",
         reasons
@@ -148,7 +155,7 @@ export function detectPatientAnomalies(patients: PatientData[]): PatientAnomaly[
 
 /**
  * Data Pasien Mock untuk demonstrasi dan pengujian langsung
- * Menggunakan nomor HP tujuan: 08112294396
+ * Nomor HP sengaja nomor contoh, bukan nomor asli
  */
 export const DEMO_PATIENTS: PatientData[] = [
   {
@@ -157,7 +164,7 @@ export const DEMO_PATIENTS: PatientData[] = [
     TanggalLahir: "10-03-1975",
     IMT: "24.14",
     Alamat: "Kelurahan Mabuun RT 02",
-    Telepon: "08112294396",
+    Telepon: "080000000001",
     Sistol: "148",
     Diastol: "92",
     rawValues: [],
@@ -168,7 +175,7 @@ export const DEMO_PATIENTS: PatientData[] = [
     TanggalLahir: "15-08-1980",
     IMT: "28.4",
     Alamat: "Kelurahan Mabuun RT 05",
-    Telepon: "08112294396",
+    Telepon: "080000000002",
     Sistol: "165",
     Diastol: "100",
     rawValues: [],
@@ -179,7 +186,7 @@ export const DEMO_PATIENTS: PatientData[] = [
     TanggalLahir: "22-11-1990",
     IMT: "29.8",
     Alamat: "Kelurahan Mabuun RT 08",
-    Telepon: "08112294396",
+    Telepon: "080000000003",
     Sistol: "125",
     Diastol: "82",
     rawValues: [],

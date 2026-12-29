@@ -8,6 +8,12 @@ export interface PatientData {
   Sistol?: string;
   Diastol?: string;
   rawValues: (string | number | boolean | null)[];
+  header?: SheetHeader;
+}
+
+export interface SheetHeader {
+  row: string[]; // baris judul yang memuat "NIK", huruf besar
+  paths: string[][]; // per kolom: judul dari grup sampai sub-judul
 }
 
 export type ValidationStatus = "valid" | "empty" | "invalid";

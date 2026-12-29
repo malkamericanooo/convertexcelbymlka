@@ -5,7 +5,7 @@ import { PreviewTable } from "./components/PreviewTable";
 import { ValidationTable } from "./components/ValidationTable";
 import { NotificationModal } from "./components/NotificationModal";
 import { AnomalyNotificationTab } from "./components/AnomalyNotificationTab";
-import { readExcelFile, validatePatients, exportToTemplate } from "./utils/excelProcessor";
+import { readExcelFile, validatePatients, exportToTemplate, WrongReportError } from "./utils/excelProcessor";
 import { DEMO_PATIENTS, detectPatientAnomalies } from "./utils/anomalyDetector";
 import { PatientData, ProcessResult, AppStep, NotificationState } from "./types";
 import {
@@ -48,6 +48,10 @@ export default function App() {
     totalInvalid: 0,
   });
   const [downloadBlob, setDownloadBlob] = useState<Blob | null>(null);
+  const [wrongReport, setWrongReport] = useState(false);
+  const [skippedColumns, setSkippedColumns] = useState<string[]>([]);
+  // Ganti data = tab WhatsApp mulai dari nol (status terkirim & nomor ketikan)
+  const [dataId, setDataId] = useState(0);
 
   // Count detected anomalies
   const anomalyCount = useMemo(() => {
@@ -60,6 +64,8 @@ export default function App() {
     setError(null);
     setResult(null);
     setDownloadBlob(null);
+    setSkippedColumns([]);
+    setDataId((n) => n + 1);
     setProgress({ pct: 0, label: "" });
   }, []);
 
@@ -67,6 +73,7 @@ export default function App() {
     if (!uploadedFile) return;
     setStep("processing");
     setError(null);
+    setWrongReport(false);
 
     try {
       setProgress({ pct: 10, label: "Membaca file Excel..." });
@@ -91,6 +98,7 @@ export default function App() {
         await runExport(patients);
       }
     } catch (err) {
+      setWrongReport(err instanceof WrongReportError);
       setError(err instanceof Error ? err.message : "Terjadi kesalahan saat memproses file.");
       setStep("upload");
       setProgress({ pct: 0, label: "" });
@@ -105,11 +113,13 @@ export default function App() {
     try {
       await new Promise((r) => setTimeout(r, 100));
       setProgress({ pct: 92, label: "Menulis data ke template..." });
-      const blob = await exportToTemplate(patients);
+      setSkippedColumns([]);
+      const blob = await exportToTemplate(patients, setSkippedColumns);
       setProgress({ pct: 100, label: "File siap didownload!" });
       setDownloadBlob(blob);
       setStep("done");
     } catch (err) {
+      setWrongReport(false);
       setError(err instanceof Error ? err.message : "Gagal membuat file export.");
       setStep("validated");
       setProgress({ pct: 80, label: "" });
@@ -123,6 +133,7 @@ export default function App() {
       validation,
     });
     setActiveTab("whatsapp");
+    setDataId((n) => n + 1);
     setError(null);
   };
 
@@ -189,7 +200,7 @@ export default function App() {
         <div className="tab-ujung">
           <button onClick={handleLoadDemo} className="tombol tombol--kecil">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Demo Data (08112294396)</span>
+            <span>Demo Data</span>
           </button>
         </div>
       </nav>
@@ -206,6 +217,14 @@ export default function App() {
         {error && (
           <div className="galat">
             <strong>Error:</strong> {error}
+            {wrongReport && (
+              <>
+                {" "}
+                <a href="https://dailytrackerpkmmabuun.vercel.app/" target="_blank" rel="noopener noreferrer">
+                  Buka Daily Tracker
+                </a>
+              </>
+            )}
           </div>
         )}
 
@@ -223,6 +242,7 @@ export default function App() {
               <div className="bagian-isi">
                 <FileUpload
                   onFileAccepted={handleFileAccepted}
+                  onClear={handleReset}
                   currentFile={uploadedFile}
                   disabled={isProcessing}
                 />
@@ -290,6 +310,11 @@ export default function App() {
                   {progress.pct === 100 && (
                     <ProgressBar pct={100} label={progress.label} />
                   )}
+                  {skippedColumns.length > 0 && (
+                    <div role="alert" className="peringatan">
+                      <strong>Kolom tidak ikut disalin:</strong> {skippedColumns.join(", ")}. Periksa file hasil.
+                    </div>
+                  )}
                   <div className="flex flex-col sm:flex-row gap-3 mt-5">
                     <button onClick={handleDownload} className="tombol tombol--utama">
                       <Download className="w-4 h-4" />
@@ -309,8 +334,8 @@ export default function App() {
         {/* TAB 2: WHATSAPP NOTIFICATION TAB */}
         {activeTab === "whatsapp" && (
           <AnomalyNotificationTab
+            key={dataId}
             patients={result?.patients || []}
-            onLoadDemo={handleLoadDemo}
           />
         )}
       </main>
